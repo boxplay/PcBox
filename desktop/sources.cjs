@@ -116,11 +116,42 @@ function parseConfig(input, base = '') {
       if (!item) continue
       const type = Number(item.type ?? 0),
         name = str(item.name || item.key) || '未命名站点'
+      if (
+        type === 3 &&
+        item.api === 'csp_PianDan' &&
+        (item.ext?.home?.douban || item.key === 'Douban')
+      ) {
+        sites.push({
+          key: str(item.key) || 'Douban',
+          name,
+          type,
+          adapter: 'piandan',
+          api: 'https://movie.douban.com/',
+          searchable: Number(item.searchable ?? 1) !== 0,
+        })
+        continue
+      }
+      if (type === 3 && item.api === 'csp_Kan360') {
+        sites.push({
+          key: str(item.key) || 'Kan360',
+          name,
+          type,
+          adapter: 'kan360',
+          api: 'https://api.web.360kan.com/',
+          searchable: false,
+        })
+        continue
+      }
       const api = web(item.api, base)
       if (![0, 1, 4].includes(type) || !api || !/^((https?:)?\/\/|\.{0,2}\/)/i.test(str(item.api))) {
         skipped.push({
           name,
-          reason: type === 3 ? '依赖 Spider 插件' : !api ? '接口地址无效' : '不支持的接口或类型 ' + type,
+          reason:
+            type === 3
+              ? '尚未适配的 Spider 插件' + (/^csp_\w{1,50}$/.test(item.api) ? ' ' + item.api : '')
+              : !api
+                ? '接口地址无效'
+                : '不支持的接口或类型 ' + type,
         })
         continue
       }
@@ -140,6 +171,16 @@ function parseConfig(input, base = '') {
       const name = str(item.name || item.group) || '直播列表'
       const head = headers({ ...headers(item.header), ...(item.ua ? { 'user-agent': item.ua } : {}) })
       const url = liveURL(typeof item === 'string' ? item : item.url, base)
+      const loopback = /^(localhost\.?|127\..*|\[::1\])$/i
+      if (
+        url &&
+        base &&
+        !loopback.test(new URL(base).hostname) &&
+        loopback.test(new URL(url).hostname)
+      ) {
+        skipped.push({ name, reason: '需要设备上的本地直播服务' })
+        continue
+      }
       const proxies = array(item.channels).flatMap((c) =>
         array(c?.urls || c?.url)
           .filter((v) => str(v).startsWith('proxy://'))
@@ -268,6 +309,18 @@ function catalog(text, site) {
     .filter((v) => v.id && v.name)
   return { items, categories, pages: Number(result.pagecount) || 1 }
 }
+// Some CMS servers ignore wd and return the unfiltered home page.
+function matchingTitles(result, keyword) {
+  const normalize = (s) =>
+    String(s)
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s\p{P}]+/gu, '')
+  const q = normalize(keyword)
+  if (!q) return result
+  const items = result.items.filter((v) => normalize(v.name).includes(q))
+  return { ...result, items, pages: items.length ? result.pages : 1 }
+}
 function resolvePlayer(data, site) {
   if (Number(data?.parse) === 1 || Number(data?.jx) === 1)
     throw Error('该线路需要额外解析，请切换直连线路')
@@ -277,4 +330,14 @@ function resolvePlayer(data, site) {
   if (!media) throw Error('不支持此播放协议')
   return media
 }
-module.exports = { web, headers, playlist, parseConfig, query, lines, catalog, resolvePlayer }
+module.exports = {
+  matchingTitles,
+  web,
+  headers,
+  playlist,
+  parseConfig,
+  query,
+  lines,
+  catalog,
+  resolvePlayer,
+}

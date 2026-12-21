@@ -1,3 +1,4 @@
+import Quality from './Quality'
 import React, { useState, useEffect, useRef } from 'react'
 import { ChevronLeft, Heart, Play, SkipForward, RotateCw } from 'lucide-react'
 
@@ -9,6 +10,8 @@ export default function Player({ entry, close, save, liked, toggle }) {
     [attempt, retry] = useState(0),
     [loading, busy] = useState(true)
   const ref = useRef(null)
+  const [stream, setStream] = useState(null)
+  const streamKey = [line, ep, attempt].join('-')
   const route = video.lines[line],
     episode = route.episodes[ep]
   const next = () => {
@@ -35,6 +38,7 @@ export default function Player({ entry, close, save, liked, toggle }) {
       save({ ...entry, line, ep, time })
     }
     const begin = async () => {
+      setStream(null)
       err('')
       busy(true)
       const media = demo
@@ -78,6 +82,7 @@ export default function Player({ entry, close, save, liked, toggle }) {
         hls.on(Hls.Events.ERROR, (_, event) => {
           if (event.fatal) failed('HLS 加载失败 · ' + event.details)
         })
+        setStream({ key: streamKey, engine: hls })
         hls.loadSource(media.url)
         hls.attachMedia(el)
       } else el.src = media.url
@@ -138,7 +143,22 @@ export default function Player({ entry, close, save, liked, toggle }) {
       </header>
       <div className="watch">
         <div className="screen">
-          <video ref={ref} controls playsInline />
+          <video
+            ref={ref}
+            controls
+            controlsList="nofullscreen"
+            playsInline
+            onDoubleClick={(e) =>
+              document.fullscreenElement
+                ? document.exitFullscreen()
+                : e.currentTarget.parentElement.requestFullscreen()
+            }
+          />
+          <Quality
+            key={streamKey}
+            video={ref}
+            engine={stream?.key === streamKey ? stream.engine : null}
+          />
           {loading && <div className="hint">正在加载视频…</div>}
           {error && (
             <div className="hint">

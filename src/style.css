@@ -624,3 +624,134 @@ details,
 .presets .preset small {
   margin: 1px 0 0;
 }
+.address {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+}
+.address input {
+  flex: 1;
+  min-width: 0;
+  color: white;
+}
+header form select {
+  font-size: 14px;
+  padding: 6px 3px;
+  color: var(--accent);
+}
+header form {
+  gap: 8px;
+}
+header form input {
+  min-width: 0;
+}
+.results {
+  margin-top: 20px;
+}
+.sourceGroup {
+  margin-bottom: 30px;
+}
+.sourceGroup .row button {
+  padding: 6px 10px;
+}
+.partnerList {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.partnerList .wrap {
+  margin: 10px 0;
+  max-height: 150px;
+  overflow: auto;
+}
+.partnerList label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.partnerList input {
+  accent-color: var(--accent);
+}
+.catalogNote {
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  header select {
+    max-width: 156px;
+  }
+  header form input {
+    width: 132px;
+  }
+  main header {
+    gap: 8px;
+  }
+}
+.quality {
+  position: absolute;
+  bottom: 78px;
+  right: 18px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.18s;
+  z-index: 1;
+}
+.quality.visible,
+.quality:hover,
+.quality:focus-within {
+  opacity: 1;
+}
+.quality > button {
+  font-size: 13px;
+  background: #0a111edd;
+  backdrop-filter: blur(8px);
+  padding: 8px 12px;
+}
+.qualityMenu {
+  position: absolute;
+  bottom: 48px;
+  right: 0;
+  background: #0b1221f7;
+  border: 1px solid #344157;
+  border-radius: 14px;
+  padding: 15px;
+  width: 255px;
+  max-height: min(57vh, 450px);
+  overflow: auto;
+  box-shadow: 0 12px 40px #0006;
+}
+.qualityMenu p {
+  font-size: 12px;
+  margin: 4px 0 10px;
+  color: #d6e3ef;
+}
+.qualityMenu button {
+  display: flex;
+  justify-content: flex-start;
+  padding: 7px 10px;
+  width: 100%;
+  font-size: 14px;
+  background: none;
+}
+.qualityMenu button:hover {
+  background: var(--line);
+}
+.qualityMenu svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+.qualityMenu > small {
+  display: block;
+  line-height: 1.5;
+  margin-top: 7px;
+}
+.screen:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+.screen video::-webkit-media-controls-fullscreen-button {
+  display: none;
+}

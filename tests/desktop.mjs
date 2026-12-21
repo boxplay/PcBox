@@ -9,22 +9,49 @@ const profile = mkdtempSync(join(tmpdir(), 'tvbox-test-'))
 mkdirSync('.tmp', { recursive: true })
 const clip = readFileSync('public/dusk.mp4')
 const hls = process.env.TEST_HLS === '1'
-if (hls)
+if (hls) {
   execFileSync('ffmpeg', [
     '-loglevel',
     'error',
     '-i',
     'public/dusk.mp4',
-    '-codec',
+    '-map',
+    '0:v',
+    '-map',
+    '0:a',
+    '-map',
+    '0:v',
+    '-map',
+    '0:a',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-g',
+    '48',
+    '-sc_threshold',
+    '0',
+    '-filter:v:0',
+    'scale=640:360',
+    '-b:v:0',
+    '450k',
+    '-b:v:1',
+    '1500k',
+    '-c:a',
     'copy',
     '-f',
     'hls',
     '-hls_time',
-    '4',
+    '2',
     '-hls_list_size',
     '0',
-    join(profile, 'live.m3u8'),
+    '-master_pl_name',
+    'live.m3u8',
+    '-var_stream_map',
+    'v:0,a:0 v:1,a:1',
+    join(profile, 'live%v_.m3u8'),
   ])
+}
 let base,
   gotHeader = false
 const server = createServer((req, res) => {
@@ -42,7 +69,7 @@ const server = createServer((req, res) => {
     res.end(clip.subarray(start))
     return
   }
-  if (hls && /^\/live(\.m3u8|\d+\.ts)$/.test(pathname)) {
+  if (hls && /^\/live[0-9_]*(\.m3u8|\d+\.ts)$/.test(pathname)) {
     gotHeader ||= req.headers['user-agent'] === 'TVBoxSample'
     res.writeHead(200, {
       'Content-Type': pathname.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl',
@@ -58,7 +85,9 @@ const server = createServer((req, res) => {
     vod_play_from: '高清$$$标清',
   }
   res.setHeader('content-type', 'application/json')
-  if (pathname === '/conf')
+  if (pathname === '/conf' && !req.headers['user-agent']?.includes('okhttp')) {
+    res.end('<!doctype html><html>TVBox landing page</html>')
+  } else if (pathname === '/conf')
     res.end(
       JSON.stringify({
         sites: [
@@ -173,16 +202,52 @@ try {
     ['1', 'JSON 影片'],
     ['2', 'XML 影片'],
   ]) {
-    await win.locator('select').selectOption(index)
+    await win.getByLabel('切换来源').selectOption(index)
     await click(name)
     await checkVideo()
     await click('返回')
   }
   console.log('JSON and XML playback OK')
+  await win.getByLabel('搜索范围').selectOption('all')
+  await win.locator('input[type=search]').fill('影片')
+  await win.locator('input[type=search]').press('Enter')
+  await win.getByText('全部来源 3/3').waitFor()
+  await win.locator('.results .poster').filter({ hasText: 'JSON 影片' }).click()
+  await checkVideo()
+  await win.locator('.player header').getByText('JSON 测试').waitFor()
+  await click('返回')
+  console.log('TVBox request fallback and cross-site search OK')
   await click('直播')
   await click('示例频道')
   await checkVideo()
-  if (hls) assert.ok(gotHeader)
+  if (hls) {
+    assert.ok(gotHeader)
+    const menuButton = win.getByLabel('清晰度')
+    await menuButton.click()
+    await win.getByText('优先最高画质').waitFor()
+    await win.locator('.qualityMenu p').filter({ hasText: '×' }).waitFor()
+    await win.screenshot({ path: '.tmp/quality.png' })
+    for (const height of [360, 720]) {
+      const before = await win.locator('video').evaluate((v) => v.currentTime)
+      await win
+        .locator('.qualityMenu button')
+        .filter({ hasText: height + 'p' })
+        .click()
+      await win.waitForFunction(
+        ({ height, before }) => {
+          const v = document.querySelector('video')
+          return v.videoHeight === height && v.currentTime > before + 0.2 && !v.paused
+        },
+        { height, before },
+      )
+      assert.equal(await win.evaluate(() => localStorage.getItem('picture-preference')), String(height))
+      await menuButton.click()
+    }
+    await click('自动调整')
+    await win.getByLabel('全屏', { exact: true }).click()
+    await win.getByLabel('退出全屏').click()
+    console.log('360p, 720p, auto, fullscreen and position OK')
+  }
   console.log('Restart, resume, live ' + (hls ? 'HLS and UA' : 'MP4') + ' OK')
 } catch (e) {
   if (win && !win.isClosed()) console.log((await win.locator('body').innerText()).slice(0, 800))

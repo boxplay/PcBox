@@ -1,4 +1,3 @@
-import { version as appVersion } from '../package.json'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -25,9 +24,13 @@ import {
   Film,
   SatelliteDish,
 } from 'lucide-react'
+import SearchResults from './SearchResults'
 import Player from './Player'
 import Presets from './Presets'
 import './style.css'
+import { version } from '../package.json'
+document.title = 'TVBox Desktop v' + version
+const catalogName = (site) => (site.adapter === 'kan360' ? '360 影视' : '豆瓣')
 const tv = window.tv
 const tabs = [
   ['点播', MonitorPlay],
@@ -95,17 +98,47 @@ function Poster({ v, open, sub, remove }) {
     </article>
   )
 }
-function Importer({ apply, cancel, initial }) {
+function Importer({ apply, cancel, initial, current }) {
+  const [partners, setPartners] = useState([])
+  const [selected, setSelected] = useState([])
+  const [partnerError, setPartnerError] = useState('')
+  const loadId = useRef(0)
+  useEffect(() => {
+    if (typeof initial === 'string' && initial) load(initial)
+  }, [])
+  async function prepare(config) {
+    setPreview(config)
+    setPartnerError('')
+    setPartners([])
+    setSelected([])
+    if (!config.sites.some((s) => s.adapter) || config.sites.some((s) => s.searchable && !s.adapter))
+      return
+    let choices = current.sites.filter((s) => !s.adapter && s.searchable)
+    if (!choices.length) {
+      try {
+        choices = (await tv.importPreset('featured')).sites.filter((s) => s.searchable && !s.adapter)
+      } catch {
+        setPartnerError('本地精选配置不可用，可单独导入片单。')
+      }
+    }
+    setPartners(choices)
+    setSelected(choices.map((_, i) => i))
+  }
   const [text, setText] = useState(typeof initial === 'string' ? initial : ''),
     [waiting, setWaiting] = useState(false),
     [error, setError] = useState(''),
     [preview, setPreview] = useState(typeof initial === 'object' ? initial : null)
+  useEffect(() => {
+    if (initial && typeof initial === 'object') prepare(initial)
+  }, [])
   async function load(value) {
+    const id = ++loadId.current
+    setPreview(null)
     setWaiting(true)
     setError('')
     try {
       const c = await (value === null ? tv.file() : tv.config(value))
-      if (c) setPreview(c)
+      if (c && id === loadId.current) await prepare(c)
     } catch (e) {
       setError(message(e))
     } finally {
@@ -123,8 +156,9 @@ function Importer({ apply, cancel, initial }) {
         </div>
         <p>粘贴 TVBox 订阅地址、配置内容，或选择本地 JSON、M3U、TXT 文件。</p>
         <textarea
+          disabled={waiting}
           autoFocus
-          placeholder="https://…  或粘贴配置内容"
+          placeholder="输入域名、完整网址或粘贴配置内容"
           value={text}
           onChange={(e) => {
             setText(e.target.value)
@@ -146,9 +180,53 @@ function Importer({ apply, cancel, initial }) {
           <div className="preview">
             <h3>{preview.file || (preview.url ? new URL(preview.url).hostname : '粘贴的配置')}</h3>
             <p>
-              {preview.sites.length} 个点播站 · {preview.lives.length} 个直播列表 ·{' '}
-              {preview.skipped.length} 个不支持
+              {preview.sites.some((s) => s.adapter) ? (
+                <>
+                  {preview.sites.filter((s) => s.adapter).length} 个片单 ·{' '}
+                  {preview.sites.filter((s) => !s.adapter).length + selected.length} 个点播站
+                </>
+              ) : (
+                <>{preview.sites.length} 个点播站</>
+              )}{' '}
+              · {preview.lives.length} 个直播列表 · {preview.skipped.length} 个未启用
             </p>
+            {preview.sites.some((s) => s.adapter) && (
+              <div className="partnerList">
+                <strong>
+                  已适配片单 ·{' '}
+                  {preview.sites
+                    .filter((s) => s.adapter)
+                    .map(catalogName)
+                    .join('、')}
+                </strong>
+                <p>桌面版直接读取片单，不运行 Android 插件。点击海报可在搭配的点播站搜索片名。</p>
+                {partnerError && <p>{partnerError}</p>}
+                {partners.length > 0 && (
+                  <>
+                    <strong>
+                      搭配搜索源 ·{' '}
+                      {current.sites.some((s) => !s.adapter && s.searchable) ? '当前配置' : '本地精选'}
+                    </strong>
+                    <div className="wrap">
+                      {partners.map((s, i) => (
+                        <label key={i}>
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(i)}
+                            onChange={(e) =>
+                              setSelected(
+                                e.target.checked ? [...selected, i] : selected.filter((n) => n !== i),
+                              )
+                            }
+                          />
+                          {s.name}
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             {preview.urls.length > 0 && (
               <>
                 <h4>选择子配置（{preview.urls.length}）</h4>
@@ -180,7 +258,21 @@ function Importer({ apply, cancel, initial }) {
               </details>
             )}
             {preview.sites.length + preview.lives.length > 0 && (
-              <button className="primary full" disabled={waiting} onClick={() => apply(preview)}>
+              <button
+                className="primary full"
+                disabled={waiting}
+                onClick={() =>
+                  apply({
+                    ...preview,
+                    sites: [
+                      ...preview.sites,
+                      ...partners
+                        .filter((_, i) => selected.includes(i))
+                        .map((s) => ({ ...s, companion: true })),
+                    ],
+                  })
+                }
+              >
                 <Check />
                 应用并替换当前配置
               </button>
@@ -208,6 +300,8 @@ function App() {
     [history, setHistory] = useSaved('history', [])
   const [tab, setTab] = useState(config.sites.length || !config.lives.length ? 0 : 1),
     [modal, setModal] = useState(null)
+  const [address, setAddress] = useState(config.url || '')
+  const [cross, setCross] = useState(false)
   const [view, setView] = useState({}),
     [data, setData] = useState({}),
     [cats, setCategories] = useState([]),
@@ -247,6 +341,8 @@ function App() {
   }
   function apply(c) {
     if (!setConfig({ ...c, urls: [] })) return
+    setAddress(c.url || '')
+    setCross(false)
     showPresets(false)
     setPlaying(null)
     setStation(0)
@@ -274,6 +370,7 @@ function App() {
     setLoading(false)
     main.current.scrollTop = 0
     async function fetchData() {
+      if (view.all) return
       if (tab === 0 && site) {
         const action = view.keyword ? 'search' : view.id ? 'category' : 'home'
         let d = await tv.browse(site, action, view)
@@ -301,6 +398,15 @@ function App() {
       })
   }, [tab, view, site, list, changed])
   async function open(video, station = site) {
+    if (station.adapter) {
+      if (!config.sites.some((s) => s.searchable && !s.adapter)) {
+        setError('未搭配可搜索的点播站，请在数据源中更新订阅并勾选站点。')
+        return
+      }
+      setKeyword(video.name)
+      setView({ keyword: video.name, all: true })
+      return
+    }
     const seq = ++generation.current
     setLoading(true)
     setError('')
@@ -345,6 +451,8 @@ function App() {
   const toggle = () =>
     setSaved(liked ? saved.filter((v) => idOf(v) !== idOf(playing)) : [playing, ...saved])
   const collection = tab === 2 ? saved : history
+  const canSearch = config.sites.some((s) => s.searchable && !s.adapter)
+  const searchAll = cross || (!!site?.adapter && canSearch) || !site?.searchable
   const welcome = tab === 0 && !active
   return (
     <>
@@ -366,7 +474,7 @@ function App() {
         ))}
         <div className="grow" />
         <div className="foot">
-          TVBox Desktop <small>v{appVersion}</small>
+          TVBox Desktop <small>v{version}</small>
         </div>
       </nav>
       <main ref={main}>
@@ -395,15 +503,43 @@ function App() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (tab === 0) setView(keyword.trim() ? { keyword: keyword.trim() } : {})
+                if (tab === 0) {
+                  setView(keyword.trim() ? { keyword: keyword.trim(), all: searchAll } : {})
+                  setRevision((x) => x + 1)
+                }
               }}
             >
+              {tab === 0 &&
+                site.searchable &&
+                !site.adapter &&
+                config.sites.filter((s) => s.searchable && !s.adapter).length > 1 && (
+                  <select
+                    aria-label="搜索范围"
+                    value={cross ? 'all' : 'one'}
+                    onChange={(e) => {
+                      const all = e.target.value === 'all'
+                      setCross(all)
+                      if (view.keyword) setView({ keyword: view.keyword, all })
+                    }}
+                  >
+                    <option value="one">本站</option>
+                    <option value="all">全源</option>
+                  </select>
+                )}
               <Search />
               <input
                 type="search"
-                disabled={tab === 0 && !site?.searchable}
+                disabled={tab === 0 && !site?.searchable && !canSearch}
                 value={keyword}
-                placeholder={tab ? '筛选频道' : site.searchable ? '搜索本站影片' : '本站已禁用搜索'}
+                placeholder={
+                  tab
+                    ? '筛选频道'
+                    : searchAll
+                      ? '搜索全部点播站'
+                      : site.adapter
+                        ? '搜索豆瓣片单'
+                        : '搜索本站影片'
+                }
                 onChange={(e) => {
                   setKeyword(e.target.value)
                   if (!e.target.value && view.keyword) setView({})
@@ -497,6 +633,14 @@ function App() {
             ))}
           </div>
         )}
+        {tab === 0 && site?.adapter && !view.keyword && (
+          <p className="catalogNote">
+            {catalogName(site)}片单 ·{' '}
+            {canSearch
+              ? '点击海报，在搭配的点播站搜索片名'
+              : '仅供浏览。可在数据源中更新订阅并勾选搜索源。'}
+          </p>
+        )}
         {view.keyword && <h3>“{view.keyword}” 的搜索结果</h3>}
         {error && (
           <div className="error">
@@ -513,7 +657,17 @@ function App() {
           </div>
         )}
         {loading && <div className="loading">正在载入…</div>}
-        {!loading && !error && tab === 0 && site && (
+        {tab === 0 && view.all && (
+          <SearchResults
+            key={JSON.stringify([view.keyword, changed])}
+            keyword={view.keyword}
+            sites={config.sites}
+            render={(v, s, i) => (
+              <Poster key={v.id + '-' + i} v={v} sub={s.name} open={() => open(v, s)} />
+            )}
+          />
+        )}
+        {!loading && !error && tab === 0 && site && !view.all && (
           <>
             {data.items?.length ? (
               <div className="grid">
@@ -524,7 +678,7 @@ function App() {
             ) : (
               <Empty title="没有找到影片" />
             )}
-            {(view.id || view.keyword) && data.pages > 1 && (
+            {(view.id || view.keyword || site.adapter) && data.pages > 1 && (
               <div className="pager">
                 <button disabled={page <= 1} onClick={() => setView({ ...view, page: page - 1 })}>
                   <ChevronLeft />
@@ -596,6 +750,29 @@ function App() {
           ) : (
             <Empty icon={tabs[tab][1]} title={tab === 2 ? '还没有收藏的影片' : '还没有观看记录'} />
           ))}
+        {tab === 4 && (
+          <form
+            className="address"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (address.trim()) setModal(address.trim())
+            }}
+          >
+            <label htmlFor="source-url">配置地址</label>
+            <input
+              id="source-url"
+              type="text"
+              inputMode="url"
+              required
+              value={address}
+              placeholder="输入 TVBox 配置地址或域名"
+              onChange={(e) => setAddress(e.target.value)}
+            />
+            <button className="primary" type="submit">
+              读取配置
+            </button>
+          </form>
+        )}
         {tab === 4 &&
           (active ? (
             <>
@@ -608,8 +785,10 @@ function App() {
                       (config.url ? new URL(config.url).hostname : '本地配置')}
                   </h3>
                   <span>
-                    {config.sites.length} 个点播站 · {config.lives.length} 个直播列表 ·{' '}
-                    {config.skipped.length} 个不支持
+                    {config.sites.some((s) => s.adapter) &&
+                      config.sites.filter((s) => s.adapter).length + ' 个片单 · '}
+                    {config.sites.filter((s) => !s.adapter).length} 个点播站 · {config.lives.length}{' '}
+                    个直播列表 · {config.skipped.length} 个不支持
                   </span>
                 </div>
                 <div className="grow" />
@@ -632,7 +811,15 @@ function App() {
                         {arr.map((s, i) => (
                           <button key={i} onClick={() => (t ? selectLive(i) : select(i))}>
                             {s.name}
-                            <small>{t ? '直播' : { 0: 'XML', 1: 'JSON', 4: 'T4' }[s.type]}</small>
+                            <small>
+                              {t
+                                ? '直播'
+                                : s.companion
+                                  ? '搭配源'
+                                  : s.adapter
+                                    ? '片单'
+                                    : { 0: 'XML', 1: 'JSON', 4: 'T4' }[s.type]}
+                            </small>
                           </button>
                         ))}
                       </div>
@@ -652,11 +839,13 @@ function App() {
             </>
           ) : (
             <Empty icon={Database} title="尚未导入配置">
-              <p>支持 XML、JSON、T4 远程接口和直播列表。暂不运行 Spider 插件。</p>
+              <p>支持 XML、JSON、T4、直播列表及豆瓣和 360 影视片单。其他 Spider 插件暂未适配。</p>
             </Empty>
           ))}
       </main>
-      {modal !== null && <Importer initial={modal} apply={apply} cancel={() => setModal(null)} />}
+      {modal !== null && (
+        <Importer current={config} initial={modal} apply={apply} cancel={() => setModal(null)} />
+      )}
       {presetsOpen && <Presets active={!!active} apply={apply} close={() => showPresets(false)} />}
       {playing && (
         <Player

@@ -2,7 +2,18 @@ const { app, BrowserWindow, ipcMain, dialog, net, session } = require('electron'
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { web, headers, parseConfig, query, catalog, resolvePlayer, playlist } = require('./sources.cjs')
+const {
+  matchingTitles,
+  web,
+  headers,
+  parseConfig,
+  query,
+  catalog,
+  resolvePlayer,
+  playlist,
+} = require('./sources.cjs')
+const { subscription } = require('./subscription.cjs')
+const { browseCollection, browseKan360 } = require('./collections.cjs')
 const { presetStore } = require('./presets.cjs')
 const appRoot = app.getAppPath()
 const configRoot = path.join(
@@ -20,6 +31,7 @@ async function read(url, head = {}) {
   const response = await net.fetch(url, {
     headers: headers(head),
     credentials: 'omit',
+    cache: 'no-store',
     signal: AbortSignal.timeout(18000),
   })
   if (!response.ok) throw Error('服务器返回 HTTP ' + response.status)
@@ -38,18 +50,14 @@ async function read(url, head = {}) {
   }
 }
 async function config(value) {
-  let text = value.trim(),
-    url = ''
-  if (web(text) && !/[\r\n]/.test(text)) {
-    const github = text.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/(.+)$/)
-    if (github) text = 'https://raw.githubusercontent.com/' + github[1] + '/' + github[2]
-    ;({ text, url } = await read(text))
-  }
-  if (Buffer.byteLength(text) > MAX) throw Error(limit)
-  return { ...parseConfig(text, url), url }
+  if (Buffer.byteLength(value) > MAX) throw Error(limit)
+  return subscription(value, read)
 }
 async function browse(site, operation, args) {
+  if (site.adapter === 'kan360') return browseKan360(operation, args, read)
+  if (site.adapter === 'piandan') return browseCollection(operation, args, read)
   const result = catalog((await read(query(site, operation, args), site.headers)).text, site)
+  if (operation === 'search' && site.type !== 4) return matchingTitles(result, args.keyword)
   // A CMS homepage often contains only IDs and titles. Fetch artwork in one batch.
   if (
     operation === 'home' &&
@@ -122,6 +130,8 @@ if (!app.requestSingleInstanceLock({ showPresets })) {
     let media = null
     ses.webRequest.onBeforeSendHeaders(filter, (info, done) => {
       const h = info.requestHeaders
+      if (info.resourceType === 'image' && new URL(info.url).hostname.endsWith('.doubanio.com'))
+        h.Referer = 'https://movie.douban.com/'
       for (const k of Object.keys(h)) if (k.toLowerCase() === 'cookie') delete h[k]
       if (
         media &&
