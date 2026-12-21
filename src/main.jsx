@@ -1,3 +1,4 @@
+import { version as appVersion } from '../package.json'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -365,7 +366,7 @@ function App() {
         ))}
         <div className="grow" />
         <div className="foot">
-          TVBox Desktop <small>v0.2.0</small>
+          TVBox Desktop <small>v{appVersion}</small>
         </div>
       </nav>
       <main ref={main}>

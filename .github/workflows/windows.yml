@@ -1,33 +1,68 @@
-name: Windows desktop
+name: Windows Build
+
 on:
   workflow_dispatch:
   push:
     branches: [master, main]
   pull_request:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+    outputs:
+      version:
+        value: ${{ jobs.build.outputs.version }}
+
 permissions:
   contents: read
+
 jobs:
-  portable:
-    runs-on: windows-latest
-    timeout-minutes: 15
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Validate and apply build version
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: node scripts/build-version.cjs
       - run: npm run dist:win
-      - name: Launch packaged Windows application and test playback
+      - name: Launch portable Windows app and test playback
         shell: pwsh
         run: |
           $env:TVBOX_EXE = (Get-ChildItem -Path release/*/TVBox.exe).FullName
           if (-not $env:TVBOX_EXE) { throw "TVBox.exe missing" }
           node tests/desktop.mjs
+      - name: Compile installer, install, test playback and uninstall
+        shell: pwsh
+        run: ./scripts/test-installer.ps1 -Version "${{ steps.version.outputs.version }}"
+      - name: Prepare portable ZIP, setup EXE and hashes
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $version = $env:VERSION
+          New-Item -ItemType Directory -Path assets | Out-Null
+          Copy-Item "release/TVBox-$version-win-x64.zip" "assets/PcBox-$version-win-x64.zip"
+          Copy-Item "release/PcBox-Setup-$version.exe" assets/
+          Get-ChildItem assets -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content assets/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: TVBox-win-x64
-          path: |
-            release/*.zip
-            release/*.sha256
+          path: assets/
+          compression-level: 0
+          if-no-files-found: error

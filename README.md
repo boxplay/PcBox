@@ -2,11 +2,22 @@
 
 独立实现的中文桌面视频客户端，采用 Electron、React 和 hls.js。运行时无需 Android 环境、浏览器扩展、Node.js 或本地服务器。与 TVBoxOS 无官方关联。
 
+## Windows x64 下载
+
+[下载最新版免安装 ZIP](https://github.com/boxplay/PcBox/releases/latest/download/PcBox-win-x64.zip) · [选择安装程序或历史版本](https://github.com/boxplay/PcBox/releases) · [SHA-256 校验文件](https://github.com/boxplay/PcBox/releases/latest/download/SHA256SUMS.txt)
+
+- 免安装版可直接下载。完整解压后双击 `TVBox.exe`，保留目录下的 DLL 和资源文件。带版本号的 ZIP 和固定名称 ZIP 内容相同。
+- 安装版在发行页的 Assets 下选择 `PcBox-Setup-x.y.z.exe`，按当前用户安装。升级前退出正在运行的旧版。卸载保留个人配置。
+- 安装程序和播放器均未做 Windows 代码签名。请核对文件来源和校验值。
+
 ![首次启动](docs/home.png)
 
-## 下载 Windows 版
+## 维护者发布流程
 
-[下载 0.2.0 测试包](https://github.com/boxplay/PcBox/actions/runs/50760006814/artifacts/17420012032)（GitHub Actions 构建产物，需登录，保留期有限）。先解压外层归档，再完整解压里面的 `TVBox-0.2.0-win-x64.zip`。也可在 [Windows 构建记录](https://github.com/boxplay/PcBox/actions/workflows/windows.yml) 中选择最近成功的任务，下载 `TVBox-win-x64`。
+1. 日常打包请进入 [Windows Build](https://github.com/boxplay/PcBox/actions/workflows/windows.yml)。推送到 master、提交 PR 或点击 Run workflow 时，Windows 会构建免安装版和安装程序，测试播放与安装卸载。构建产物在任务的 Artifacts 下。
+2. 正式发布请进入 [Windows Release](https://github.com/boxplay/PcBox/actions/workflows/release.yml)，点击 Run workflow，选 master，填写未使用的正式版本号（例如 `0.2.1`），再点击 Run workflow。留空会读取 package.json 的版本，已经发布的版本不能复用。
+3. 也可以在准备发布的提交上打标签并推送，例如 `git tag v0.2.1` 和 `git push origin v0.2.1`。使用三段数字，标签和网页两种方式任选一种。版本号仅应用于构建工作区，不会自动提交到源码分支。
+4. 发布任务复用 Windows Build。只有测试通过、校验值匹配并确认同名标签没有指向其他提交时，才会发布正式版。GitHub 自动附带的 Source code 压缩包仅用于查看源码。
 
 ## 一键导入
 
@@ -20,8 +31,6 @@ Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.c
 - 源码版脚本首次运行需要 Node.js 24 和 npm。修改应用代码后可运行 `npm run import:sources` 重新构建并打开选择窗口。更新程序后首次使用请先退出旧版。
 
 ## 试用
-
-完整解压 `release/TVBox-0.2.0-win-x64.zip` 后启动 `TVBox.exe`。保留同目录的 DLL、resources 和 locales。本地构建没有代码签名。
 
 1. 点击“播放样片”确认离线画面和开头的提示音。
 2. 点击“本地配置”，选择包内 `Apple-HLS.json`，应用后从直播页播放 [Apple HLS 测试片](https://developer.apple.com/streaming/examples/)。这一步需要联网。

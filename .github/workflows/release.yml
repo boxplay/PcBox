@@ -1,0 +1,83 @@
+name: Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '正式版本号，例如 0.2.1（留空使用 package.json 的版本）'
+        type: string
+        required: false
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcbox-windows-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/windows.yml
+    with:
+      version: ${{ github.event_name == 'push' && github.ref_name || inputs.version || '' }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TVBox-win-x64
+          path: assets
+      - name: Verify build and create stable download name
+        working-directory: assets
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          test -s "PcBox-Setup-$VERSION.exe"
+          unzip -tq "PcBox-$VERSION-win-x64.zip"
+          cp "PcBox-$VERSION-win-x64.zip" PcBox-win-x64.zip
+          sha256sum PcBox-win-x64.zip >> SHA256SUMS.txt
+      - name: Publish tested files without replacing an existing version
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Choose a new version."
+            exit 1
+          fi
+          existing=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" --jq ".[] | select(.name == \"$tag\") | .commit.sha")
+          if [[ -n "$existing" && "$existing" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $tag belongs to a different commit. Choose a new version."
+            exit 1
+          fi
+          latest=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))] | .[]' | sort -V | tail -1)
+          if [[ -n "$latest" && "$(printf '%s\n' "$latest" "$tag" | sort -V | tail -1)" != "$tag" ]]; then
+            echo "::error::Version must be newer than $latest."
+            exit 1
+          fi
+          cat > notes.md <<NOTES
+          ## Windows x64
+          - **安装版** 请下载 PcBox-Setup-$VERSION.exe，运行安装程序。
+          - **免安装版** 请下载 PcBox-$VERSION-win-x64.zip，完整解压后双击 TVBox.exe。
+          - PcBox-win-x64.zip 和版本号 ZIP 内容相同，任选一个即可。
+          - 附件未做代码签名，SHA256SUMS.txt 提供下载文件的校验值。
+
+          [构建和测试记录]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
+          NOTES
+          gh release create "$tag" --target "$GITHUB_SHA" --latest \
+            --title "PcBox $tag · Windows x64" --notes-file notes.md \
+            "PcBox-Setup-$VERSION.exe" "PcBox-$VERSION-win-x64.zip" PcBox-win-x64.zip SHA256SUMS.txt
