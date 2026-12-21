@@ -4,6 +4,10 @@
 
 ![首次启动](docs/home.png)
 
+## 下载 Windows 版
+
+[下载 0.2.0 测试包](https://github.com/boxplay/PcBox/actions/runs/50760006814/artifacts/17420012032)（GitHub Actions 构建产物，需登录，保留期有限）。先解压外层归档，再完整解压里面的 `TVBox-0.2.0-win-x64.zip`。也可在 [Windows 构建记录](https://github.com/boxplay/PcBox/actions/workflows/windows.yml) 中选择最近成功的任务，下载 `TVBox-win-x64`。
+
 ## 一键导入
 
 Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.command`。也可以在首页或「数据源」页点「一键导入」。应用已运行时，脚本会唤起同一窗口。选中一项即应用，替换当前配置，保留收藏和历史。取消或加载出错时，当前配置保持不变。
@@ -55,7 +59,7 @@ GitHub 公开配置的单次读取结果如下。配置会更新，以下数字�
 | [larry-biu](https://github.com/larry-biu/tvbox-config/blob/main/tvbox.json) | 3 | 1 | 跳过 15 个插件站，通过 proxy 列表引用读取 58 条频道记录 |
 | [yondor](https://github.com/yondor/tvbox/blob/main/tvbox.json) | — | — | 识别 83 个子配置链接 |
 
-Windows x64 EXE 已生成，检查了 PE 格式、归档内容、压缩完整性与 SHA-256。**尚未在 Windows 系统启动验证。** 仓库包含 Windows CI 配置，推送后可在 Windows runner 启动打包后的程序并测试。
+Windows x64 EXE 已生成，检查了 PE 格式、归档内容、压缩完整性与 SHA-256。[Windows 自动测试](https://github.com/boxplay/PcBox/actions/runs/50760006814) 在 Windows runner 上启动了打包后的 TVBox.exe，验证了预设选择窗口、本地模拟订阅、MP4 播放、分类搜索、收藏、切集和重启续播。公开订阅和 HLS 的联网抽测在 macOS 上完成。
 
 ## 本地开发
 
