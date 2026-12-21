@@ -1,0 +1,13 @@
+{
+  "lives": [
+    {
+      "group": "播放测试",
+      "channels": [
+        {
+          "name": "Apple HLS 测试片",
+          "urls": ["https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"]
+        }
+      ]
+    }
+  ]
+}

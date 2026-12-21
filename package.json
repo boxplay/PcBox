@@ -1,0 +1,34 @@
+{
+  "name": "tvbox-windows",
+  "productName": "TVBox Desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "npm run build && electron .",
+    "build": "vite build",
+    "test": "node --test tests/*.test.cjs",
+    "test:desktop": "npm run build && node tests/desktop.mjs",
+    "dist:win": "npm run build && node scripts/windows.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1",
+    "hls.js": "1.7.5",
+    "json5": "2.2.3",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/get": "5.1.1",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "resedit": "3.1.1",
+    "vite": "8.4.4",
+    "yazl": "3.3.1"
+  }
+}
