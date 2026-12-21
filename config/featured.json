@@ -1,0 +1,75 @@
+{
+  "sites": [
+    {
+      "key": "vod0_13",
+      "name": "无尽影视",
+      "type": 1,
+      "api": "https://api.wujinapi.com/api.php/provide/vod/",
+      "searchable": 1
+    },
+    {
+      "key": "vod1_1",
+      "name": "如意影视",
+      "type": 1,
+      "api": "https://cj.rycjapi.com/api.php/provide/vod",
+      "searchable": 1
+    },
+    {
+      "key": "vod0_3",
+      "name": "量子影视",
+      "type": 1,
+      "api": "https://lzzyapi.com/api.php/provide/vod/?ac=list",
+      "searchable": 1
+    },
+    {
+      "key": "vod1_0",
+      "name": "非凡影视",
+      "type": 1,
+      "api": "http://ffzy5.tv/api.php/provide/vod",
+      "searchable": 1
+    }
+  ],
+  "lives": [
+    {
+      "group": "精选直播",
+      "channels": [
+        {
+          "name": "CCTV4·WCETV海外转播 [高清1080p]",
+          "urls": [
+            "https://h5cul1yar48um3t.wcetv.com/hls/cctv4.m3u8"
+          ]
+        },
+        {
+          "name": "浙江卫视 [4K]",
+          "urls": [
+            "http://ali-xwl.cztv.com/live/channel4k2160p.m3u8"
+          ]
+        },
+        {
+          "name": "CGTN Global Biz (1080p)",
+          "urls": [
+            "https://fastlive.cctvplus.com/out/v1/2b3d8a0c805d437f9dc85b764c2ac599/index.m3u8"
+          ]
+        },
+        {
+          "name": "CGTN (1080p)",
+          "urls": [
+            "https://amg00405-rakutentv-cgtn-rakuten-i9tar.amagi.tv/master.m3u8"
+          ]
+        },
+        {
+          "name": "CCTV+ 1 (600p) [Not 24/7]",
+          "urls": [
+            "https://cd-live-stream.news.cctvplus.com/live/smil:CHANNEL1.smil/playlist.m3u8"
+          ]
+        },
+        {
+          "name": "Al Jazeera English (1080p)",
+          "urls": [
+            "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8"
+          ]
+        }
+      ]
+    }
+  ]
+}

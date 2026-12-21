@@ -4,9 +4,20 @@
 
 ![首次启动](docs/home.png)
 
+## 一键导入
+
+Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.command`。也可以在首页或「数据源」页点「一键导入」。应用已运行时，脚本会唤起同一窗口。选中一项即应用，替换当前配置，保留收藏和历史。取消或加载出错时，当前配置保持不变。
+
+![选择播放源](docs/presets.png)
+
+- [精选配置](config/featured.json) 包含无尽、如意、量子和非凡 4 个点播站及 6 个直播频道。配置文件本身可离线读取，播放需要联网。新影片优先尝试 m3u8 线路。
+- [预设列表](config/presets.json) 另含综合、家庭、中文直播、中国地区直播及国际新闻直播 5 条在线订阅。只在选择后请求相应订阅。链接来自下方测试记录和 [IPTV-org](https://github.com/iptv-org/iptv/blob/master/PLAYLISTS.md)。部分源使用明文 HTTP，频道和服务可用性随时可能变化。
+- 可以编辑应用旁边的 `config` 文件，再打开选择窗口重新导入。每个预设使用唯一的 `id`、名称 `name` 和 `url` 或同目录的 JSON 文件名 `file`。不要把私人订阅或密钥提交到公开仓库。
+- 源码版脚本首次运行需要 Node.js 24 和 npm。修改应用代码后可运行 `npm run import:sources` 重新构建并打开选择窗口。更新程序后首次使用请先退出旧版。
+
 ## 试用
 
-完整解压 `release/TVBox-0.1.0-win-x64.zip` 后启动 `TVBox.exe`。保留同目录的 DLL、resources 和 locales。本地构建没有代码签名。
+完整解压 `release/TVBox-0.2.0-win-x64.zip` 后启动 `TVBox.exe`。保留同目录的 DLL、resources 和 locales。本地构建没有代码签名。
 
 1. 点击“播放样片”确认离线画面和开头的提示音。
 2. 点击“本地配置”，选择包内 `Apple-HLS.json`，应用后从直播页播放 [Apple HLS 测试片](https://developer.apple.com/streaming/examples/)。这一步需要联网。
@@ -19,7 +30,7 @@
 
 参考 [TVBoxOS 配置说明](https://github.com/q215613905/TVBoxOS) 与 [SourceViewModel 请求实现](https://github.com/q215613905/TVBoxOS/blob/main/app/src/main/java/com/github/tvbox/osc/viewmodel/SourceViewModel.java)。
 
-| 类型 | 0.1.0 支持范围 |
+| 类型 | 0.2.0 支持范围 |
 | --- | --- |
 | 配置 | JSON / JSON5，sites、lives、urls，远程相对路径，UTF-8 和常见 GB18030 文件 |
 | type 0 | CMS XML RSS，分类、检索、详情、dl/dd 播放线路 |
@@ -34,9 +45,9 @@
 
 ## 验证记录
 
-本地在 macOS ARM64 上用 Electron 加载 Windows 发布包内的同一份 app.asar。已通过 8 组协议测试和桌面端到端测试，覆盖 MP4、XML、JSON、T4、翻页、搜索、切集、收藏、重启后续播、HLS 和自定义 User-Agent。HLS 测试使用本地 FFmpeg 切片。另实播 Apple 测试流，播放器报告 768 × 432，播放时间持续增加。
+本地在 macOS ARM64 上用 Electron 加载 Windows 发布包内的同一份 app.asar。已通过 10 组协议和预设测试和桌面端到端测试，覆盖 MP4、XML、JSON、T4、翻页、搜索、切集、收藏、重启后续播、HLS 和自定义 User-Agent。HLS 测试使用本地 FFmpeg 切片。另实播 Apple 测试流，播放器报告 768 × 432，播放时间持续增加。
 
-GitHub 公开配置的单次读取结果如下。配置会更新，以下数字为导入及接口读取结果。未逐一试播第三方频道，发布包不包含这些订阅。
+GitHub 公开配置的单次读取结果如下。配置会更新，以下数字为导入及接口读取结果。未逐一试播第三方频道，应用会按用户选择读取预设订阅。
 
 | 样本 | 可识别点播 | 直播列表 | 其他结果 |
 | --- | ---: | ---: | --- |

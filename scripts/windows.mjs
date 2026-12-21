@@ -91,6 +91,14 @@ for (const [dir, v] of Object.entries(json('package-lock.json').packages)) {
 fs.writeFileSync(path.join(root, 'THIRD-PARTY.txt'), notices)
 fs.copyFileSync('使用说明.txt', path.join(root, '使用说明.txt'))
 fs.copyFileSync('examples/Apple-HLS.json', path.join(root, 'Apple-HLS.json'))
+fs.cpSync('config', path.join(root, 'config'), {
+  recursive: true,
+  filter: (src) => ['config', 'featured.json', 'presets.json'].includes(path.basename(src)),
+})
+fs.writeFileSync(
+  path.join(root, '一键导入.cmd'),
+  fs.readFileSync('一键导入.cmd', 'utf8').replace(/\r?\n/g, '\r\n'),
+)
 const archive = new yazl.ZipFile()
 const out = fs.createWriteStream(root + '.zip')
 archive.outputStream.pipe(out)

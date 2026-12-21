@@ -602,3 +602,25 @@ details,
     font-size: 14px;
   }
 }
+.presets {
+  z-index: 5;
+}
+.presets .modal {
+  width: min(510px, 90vw);
+}
+.presets .preset {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 16px;
+  margin-top: 9px;
+}
+.presets .preset svg:first-child {
+  color: var(--accent);
+}
+.presets .preset:hover:not(:disabled) {
+  outline: 1px solid var(--accent);
+}
+.presets .preset small {
+  margin: 1px 0 0;
+}

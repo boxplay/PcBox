@@ -25,6 +25,7 @@ import {
   SatelliteDish,
 } from 'lucide-react'
 import Player from './Player'
+import Presets from './Presets'
 import './style.css'
 const tv = window.tv
 const tabs = [
@@ -191,6 +192,14 @@ function Importer({ apply, cancel, initial }) {
   )
 }
 function App() {
+  const [presetsOpen, showPresets] = useState(false)
+  useEffect(() => {
+    const unsubscribe = tv.onShowPresets(() => showPresets(true))
+    tv.startup().then((requested) => {
+      if (requested) showPresets(true)
+    })
+    return unsubscribe
+  }, [])
   const [config, setConfig] = useSaved('sources', { sites: [], lives: [], skipped: [] })
   const [index, setStation] = useSaved('station', 0),
     [liv, setLiveList] = useSaved('live', 0)
@@ -237,14 +246,22 @@ function App() {
   }
   function apply(c) {
     if (!setConfig({ ...c, urls: [] })) return
+    showPresets(false)
+    setPlaying(null)
     setStation(0)
     setLiveList(0)
     setCategories([])
     setModal(null)
     go(c.sites.length || !c.lives.length ? 0 : 1)
   }
+  const choosePreset = (
+    <button className="primary" onClick={() => showPresets(true)}>
+      <Layers3 />
+      一键导入
+    </button>
+  )
   const add = (
-    <button className="primary" onClick={() => setModal('')}>
+    <button onClick={() => setModal('')}>
       <Plus />
       导入数据源
     </button>
@@ -297,7 +314,14 @@ function App() {
       if (!item?.lines.length) throw Error('没有可播放线路')
       const resume = item.lines[old?.line]?.episodes[old?.ep]
         ? { line: old.line, ep: old.ep, time: old.time }
-        : {}
+        : {
+            line: Math.max(
+              0,
+              item.lines.findIndex(
+                (route) => /m3u8/i.test(route.name) || /\.m3u8\b/i.test(route.episodes[0]?.id),
+              ),
+            ),
+          }
       setPlaying({ site: station, video: item, ...resume })
     } catch (e) {
       if (seq === generation.current) setError(message(e))
@@ -341,7 +365,7 @@ function App() {
         ))}
         <div className="grow" />
         <div className="foot">
-          TVBox Desktop <small>v0.1.0</small>
+          TVBox Desktop <small>v0.2.0</small>
         </div>
       </nav>
       <main ref={main}>
@@ -386,7 +410,12 @@ function App() {
               />
             </form>
           )}
-          {tab === 4 && add}
+          {tab === 4 && (
+            <>
+              {choosePreset}
+              {add}
+            </>
+          )}
           {tab === 3 && history.length > 0 && (
             <button
               onClick={() => {
@@ -411,6 +440,7 @@ function App() {
                 也可以先播放本地样片，检查画面和声音。
               </p>
               <div className="wrap">
+                {choosePreset}
                 {add}
                 <button className="glass" onClick={() => setPlaying(sample)}>
                   <Play fill="currentColor" />
@@ -571,7 +601,11 @@ function App() {
               <section className="info">
                 <Layers3 />
                 <div>
-                  <h3>{config.file || (config.url ? new URL(config.url).hostname : '本地配置')}</h3>
+                  <h3>
+                    {config.preset ||
+                      config.file ||
+                      (config.url ? new URL(config.url).hostname : '本地配置')}
+                  </h3>
                   <span>
                     {config.sites.length} 个点播站 · {config.lives.length} 个直播列表 ·{' '}
                     {config.skipped.length} 个不支持
@@ -622,6 +656,7 @@ function App() {
           ))}
       </main>
       {modal !== null && <Importer initial={modal} apply={apply} cancel={() => setModal(null)} />}
+      {presetsOpen && <Presets active={!!active} apply={apply} close={() => showPresets(false)} />}
       {playing && (
         <Player
           entry={playing}

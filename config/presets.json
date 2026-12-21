@@ -1,0 +1,32 @@
+[
+  {
+    "id": "featured",
+    "name": "精选点播和直播",
+    "file": "featured.json"
+  },
+  {
+    "id": "aggregate",
+    "name": "综合点播和直播",
+    "url": "https://raw.githubusercontent.com/JianghaoPi/my-tvbox-sources/main/output/aggregate.json"
+  },
+  {
+    "id": "family",
+    "name": "家庭点播和直播",
+    "url": "https://raw.githubusercontent.com/larry-biu/tvbox-config/main/tvbox.json"
+  },
+  {
+    "id": "chinese",
+    "name": "中文直播",
+    "url": "https://iptv-org.github.io/iptv/languages/zho.m3u"
+  },
+  {
+    "id": "china",
+    "name": "中国地区直播",
+    "url": "https://iptv-org.github.io/iptv/countries/cn.m3u"
+  },
+  {
+    "id": "news",
+    "name": "国际新闻直播",
+    "url": "https://iptv-org.github.io/iptv/categories/news.m3u"
+  }
+]

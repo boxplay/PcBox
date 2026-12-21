@@ -1,12 +1,13 @@
 {
   "name": "tvbox-windows",
   "productName": "TVBox Desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "npm run build && electron .",
+    "import:sources": "npm run build && electron . --import-sources",
     "build": "vite build",
     "test": "node --test tests/*.test.cjs",
     "test:desktop": "npm run build && node tests/desktop.mjs",

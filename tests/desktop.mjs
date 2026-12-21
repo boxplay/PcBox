@@ -91,11 +91,15 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 base = 'http://127.0.0.1:' + server.address().port
 let app, win
-const launch = async () => {
+const launch = async (...flags) => {
   const executablePath = process.env.TVBOX_EXE
   app = await electron.launch({
     ...(executablePath ? { executablePath: resolve(executablePath) } : {}),
-    args: [...(executablePath ? [] : [process.env.TVBOX_ASAR || '.']), '--user-data-dir=' + profile],
+    args: [
+      ...(executablePath ? [] : [process.env.TVBOX_ASAR || '.']),
+      '--user-data-dir=' + profile,
+      ...flags,
+    ],
     timeout: 18000,
   })
   win = await app.firstWindow()
@@ -113,9 +117,18 @@ const checkVideo = async () =>
     return v && v.currentTime > 0.3 && v.videoWidth > 0 && !v.paused
   })
 try {
-  await launch()
+  await launch('--import-sources')
+  let menu = win.getByRole('dialog', { name: '选择播放源' })
+  await menu.getByText('精选点播和直播').waitFor()
+  assert.equal(await menu.locator('.preset').count(), 6)
+  await win.mouse.move(5, 5)
+  await win.screenshot({ path: '.tmp/presets.png' })
+  await menu.getByLabel('关闭').click()
   await win.mouse.move(5, 5)
   await win.screenshot({ path: '.tmp/home.png' })
+  await click('一键导入')
+  await menu.getByText('中文直播').waitFor()
+  await menu.getByLabel('关闭').click()
   await click('播放样片')
   await checkVideo()
   await click('返回')
@@ -144,6 +157,11 @@ try {
   console.log('Subscription, T4, category, search, favorites and episode change OK')
   await app.close()
   await launch()
+  menu = win.getByRole('dialog', { name: '选择播放源' })
+  await click('数据源')
+  await click('一键导入')
+  await menu.getByText('精选点播和直播').waitFor()
+  await menu.getByLabel('关闭').click()
   await click('观看历史')
   console.log('stored time', await win.evaluate(() => JSON.parse(localStorage.history)[0].time))
   await click('海岸测试')
