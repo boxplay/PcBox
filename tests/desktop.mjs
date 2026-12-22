@@ -52,6 +52,7 @@ if (hls) {
     join(profile, 'live%v_.m3u8'),
   ])
 }
+let backupRequests = 0
 let base,
   gotHeader = false
 const server = createServer((req, res) => {
@@ -75,6 +76,45 @@ const server = createServer((req, res) => {
       'Content-Type': pathname.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl',
     })
     res.end(readFileSync(join(profile, pathname)))
+    return
+  }
+  if (pathname === '/offline.m3u8') {
+    res.writeHead(502, { 'Content-Type': 'text/html' })
+    res.end('<html>Bad Gateway</html>')
+    return
+  }
+  if (pathname === '/expired.m3u8') {
+    res.writeHead(403)
+    res.end()
+    return
+  }
+  if (pathname === '/page' || pathname === '/page.m3u8') {
+    res.writeHead(200, { 'Content-Type': 'text/html' })
+    res.end('<html>this is not a playlist</html>')
+    return
+  }
+  if (pathname === '/primary' || pathname === '/backup') {
+    const titles = ['换线测试', '刷新测试', '换源测试', '网页测试', '同名测试']
+    const links = [
+      ['/offline.m3u8', '/sample.mp4'],
+      [q.get('ids') === '2' ? '/sample.mp4' : '/expired.m3u8'],
+      ['/expired.m3u8'],
+      ['/page.m3u8', '/page'],
+      ['/page', '/sample.mp4'],
+    ]
+    const list = titles.map((vod_name, i) => {
+      const urls = pathname === '/backup' ? ['/sample.mp4'] : links[i]
+      return {
+        vod_id: String(i + 1),
+        vod_name,
+        vod_year: i === 2 ? '2023' : '',
+        vod_play_from: urls.map(() => 'm3u8').join('$$$'),
+        vod_play_url: urls.map((path) => '正片$' + base + path).join('$$$'),
+      }
+    })
+    if (pathname === '/backup') backupRequests++
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ list }))
     return
   }
   const movie = {
@@ -164,7 +204,7 @@ try {
   console.log('Offline MP4 OK')
   await click('导入数据源')
   await win.locator('textarea').fill(base + '/conf')
-  await click('读取配置')
+  await win.locator('.modal').getByText('读取配置', { exact: true }).click()
   await click('应用并替换当前配置')
   await click('短片')
   await click('下一页')
@@ -245,10 +285,58 @@ try {
     }
     await click('自动调整')
     await win.getByLabel('全屏', { exact: true }).click()
+    // macOS commits native fullscreen after the DOM fullscreenchange event.
+    if (process.platform === 'darwin') await win.waitForTimeout(1100)
     await win.getByLabel('退出全屏').click()
+    await win.waitForFunction(() => !document.fullscreenElement)
     console.log('360p, 720p, auto, fullscreen and position OK')
   }
   console.log('Restart, resume, live ' + (hls ? 'HLS and UA' : 'MP4') + ' OK')
+  await click('返回')
+  await click('数据源')
+  await click('导入数据源')
+  await win.locator('textarea').fill(
+    JSON.stringify({
+      sites: [
+        { name: '主站', api: base + '/primary', type: 1 },
+        { name: '备用站', api: base + '/backup', type: 1 },
+      ],
+    }),
+  )
+  await win.locator('.modal').getByText('读取配置', { exact: true }).click()
+  await click('应用并替换当前配置')
+  await click('同名测试')
+  await checkVideo()
+  await win.locator('.episodes .wrap .on').filter({ hasText: 'm3u8 · 2' }).waitFor()
+  assert.equal(await win.locator('.attempts').count(), 0)
+  await click('返回')
+  await click('换线测试')
+  await checkVideo()
+  assert.match(await win.locator('.attempts').textContent(), /HTTP 502/)
+  await click('返回')
+  await click('刷新测试')
+  await checkVideo()
+  assert.match(await win.locator('.attempts').textContent(), /HTTP 403/)
+  await click('返回')
+  await click('网页测试')
+  await win.locator('.hint button').waitFor()
+  assert.match(await win.locator('.hint').textContent(), /网页/)
+  assert.equal(await win.locator('.attempts p').count(), 2)
+  assert.equal(backupRequests, 0)
+  await win.locator('.episodes .autoSwitch input').uncheck()
+  await click('返回')
+  await click('换源测试')
+  await win.locator('.hint button').waitFor()
+  assert.equal(backupRequests, 0)
+  await win.locator('.episodes .autoSwitch input').check()
+  await click('重试')
+  await checkVideo()
+  assert.equal(backupRequests, 1)
+  await win.locator('.player header').getByText('备用站').waitFor()
+  await win.screenshot({ path: '.tmp/auto-switch.png' })
+  console.log(
+    'Duplicate line names, HTTP 502 fallback, refreshed 403, HTML rejection and optional cross-site recovery OK',
+  )
 } catch (e) {
   if (win && !win.isClosed()) console.log((await win.locator('body').innerText()).slice(0, 800))
   throw e

@@ -163,7 +163,10 @@ function parseConfig(input, base = '') {
         api,
         extend: ext.startsWith('./') ? web(ext, base) : ext,
         searchable: Number(item.searchable ?? 1) !== 0,
-        headers: headers(item.header || item.headers),
+        headers: {
+          ...headers(item.header || item.headers),
+          ...headers({ 'user-agent': item.ua, referer: item.referer }),
+        },
       })
     }
     for (const item of array(config.lives)) {
@@ -245,6 +248,7 @@ function lines(from, urls) {
           return {
             name: (named ? str(e.slice(0, end)) : '') || '第 ' + (j + 1) + ' 集',
             id: str(named ? e.slice(end + 1) : e),
+            ...(!named ? { implicit: true } : {}),
           }
         })
         .filter((ep) => ep.id),
@@ -304,6 +308,7 @@ function catalog(text, site) {
       actor: str(v.vod_actor),
       director: str(v.vod_director),
       description: str(v.vod_content || v.vod_blurb).replace(/<[^>]*>|&nbsp;/gi, ' '),
+      headers: headers(v.vod_play_header || v.header || v.headers),
       lines: lines(v.vod_play_from, v.vod_play_url),
     }))
     .filter((v) => v.id && v.name)

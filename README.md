@@ -24,6 +24,13 @@
 
 ![多码率样片的播放菜单](docs/quality.png)
 
+## 播放失败时的处理
+
+- 播放器优先选择带有真实媒体扩展名的地址。同名线路用序号区分。HLS 由播放器在加载时校验清单，无扩展名的地址先检查响应开头。网页不能直接播放。
+- 点播失败时先尝试本站同一集的其他线路，再重新获取一次详情。若仍然失败，默认开启的「自动换源」会向当前配置内最多 4 个其他可搜索站点发送片名。可在「数据源」或播放器侧栏关闭。直播仅切换本频道线路。
+- 跨站只接受片名和年份一致、集数相同且能唯一匹配当前集的结果。缺少年份、同名结果有歧义或无法核对集号时跳过。每轮最多尝试 10 条线路，切换时尽量保留播放进度。手动选集、换线或重试会重新开始计数。
+- 在播放器侧栏展开失败记录，可查看各条线路的错误。数据源页显示每个站点域名最近 20 次线路尝试中成功出画的次数，自动换源优先尝试近期成功率较高的站点。统计仅保存在本机，最多保留 100 个域名，不记录片名或播放地址。
+
 ## 一键导入
 
 Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.command`。也可以在首页或「数据源」页点「一键导入」。应用已运行时，脚本会唤起同一窗口。选中一项即应用，替换当前配置，保留收藏和历史。取消或加载出错时，当前配置保持不变。
@@ -48,7 +55,7 @@ Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.c
 
 参考 [TVBoxOS 配置说明](https://github.com/q215613905/TVBoxOS) 与 [SourceViewModel 请求实现](https://github.com/q215613905/TVBoxOS/blob/main/app/src/main/java/com/github/tvbox/osc/viewmodel/SourceViewModel.java)。
 
-| 类型 | 0.3.1 支持范围 |
+| 类型 | 0.3.2 支持范围 |
 | --- | --- |
 | 配置 | JSON / JSON5，sites、lives、urls，远程相对路径，UTF-8 和常见 GB18030 文件 |
 | type 0 | CMS XML RSS，分类、检索、详情、dl/dd 播放线路 |
@@ -71,13 +78,13 @@ Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.c
 
 ## 本地打包
 
-- Windows x64 解压 `release/TVBox-0.3.1-win-x64.zip`，双击 `TVBox.exe`。
-- Apple Silicon Mac 可以直接打开 `release/TVBox-0.3.1-mac-arm64/TVBox Desktop.app`。应用使用本地临时签名，未经 Apple 公证。首次启动新版前请先退出旧程序。
+- Windows x64 解压 `release/TVBox-0.3.2-win-x64.zip`，双击 `TVBox.exe`。
+- Apple Silicon Mac 可以直接打开 `release/TVBox-0.3.2-mac-arm64/TVBox Desktop.app`。应用使用本地临时签名，未经 Apple 公证。首次启动新版前请先退出旧程序。
 - 两个平台共用桌面端源代码。开发时依次执行 `npm run dist:win` 和 `bash scripts/mac-local.sh`，后者使用安装在本机的 Electron 以及前一步生成的第三方许可文件。
 
 ## 验证记录
 
-本地在 macOS ARM64 上用 Electron 加载 Windows 发布包内的同一份 app.asar。已通过 17 项单元测试及桌面端到端测试，覆盖 MP4、XML、JSON、T4、翻页、搜索、切集、收藏、重启后续播、HLS 和自定义 User-Agent。HLS 测试使用本地 FFmpeg 切片。另实播 Apple 测试流，播放器报告 768 × 432，播放时间持续增加。
+本地在 macOS ARM64 上用 Electron 加载 Windows 发布包内的同一份 app.asar。已通过 25 项单元测试及桌面端到端测试，覆盖 MP4、XML、JSON、T4、翻页、搜索、切集、收藏、重启后续播、HLS 和自定义 User-Agent。HLS 测试使用本地 FFmpeg 切片。另实播 Apple 测试流，播放器报告 768 × 432，播放时间持续增加。
 
 另用 macOS 独立包验证了裸域名导入、两种片单切换、点击海报后在 4 个搭配站点搜索及播放。
 

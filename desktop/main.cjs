@@ -26,13 +26,13 @@ const limit = '文件超过 12 MB，请精简配置或列表'
 app.setName('TVBox Desktop')
 app.setAppUserModelId('local.tvbox.desktop')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
-async function read(url, head = {}) {
+async function read(url, head = {}, timeout = 18000) {
   if (!web(url)) throw Error('仅支持 HTTP / HTTPS 地址')
   const response = await net.fetch(url, {
     headers: headers(head),
     credentials: 'omit',
     cache: 'no-store',
-    signal: AbortSignal.timeout(18000),
+    signal: AbortSignal.timeout(timeout),
   })
   if (!response.ok) throw Error('服务器返回 HTTP ' + response.status)
   const parts = []
@@ -56,7 +56,12 @@ async function config(value) {
 async function browse(site, operation, args) {
   if (site.adapter === 'kan360') return browseKan360(operation, args, read)
   if (site.adapter === 'piandan') return browseCollection(operation, args, read)
-  const result = catalog((await read(query(site, operation, args), site.headers)).text, site)
+  const response = await read(
+    query(site, operation, args),
+    site.headers,
+    args?.recovery ? 5500 : undefined,
+  )
+  const result = catalog(response.text, site)
   if (operation === 'search' && site.type !== 4) return matchingTitles(result, args.keyword)
   // A CMS homepage often contains only IDs and titles. Fetch artwork in one batch.
   if (
@@ -78,10 +83,11 @@ async function browse(site, operation, args) {
   }
   return result
 }
-async function player(site, id, flag) {
-  if (site.type !== 4) return resolvePlayer({ url: id }, site)
+async function player(site, id, flag, videoHeaders) {
+  const playbackSite = { ...site, headers: { ...headers(site.headers), ...headers(videoHeaders) } }
+  if (site.type !== 4) return resolvePlayer({ url: id }, playbackSite)
   const { text } = await read(query(site, 'play', { id, flag }), site.headers)
-  return resolvePlayer(JSON.parse(text), site)
+  return resolvePlayer(JSON.parse(text), playbackSite)
 }
 
 let showPresets = process.argv.includes('--import-sources')

@@ -755,3 +755,46 @@ header form input {
 .screen video::-webkit-media-controls-fullscreen-button {
   display: none;
 }
+.autoSwitch {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--muted);
+  margin: 0 0 16px;
+  cursor: pointer;
+}
+.autoSwitch input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.attempts {
+  background: var(--panel);
+  padding: 10px 13px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.attempts strong {
+  color: var(--accent);
+}
+.attempts summary {
+  cursor: pointer;
+  color: #ffb5a3;
+}
+.attempts details {
+  margin: 0;
+}
+.attempts p {
+  margin: 7px 0 0;
+}
+.channels button:has(small) {
+  flex-wrap: wrap;
+}
+.playingState {
+  color: var(--accent);
+}
+.failedState {
+  color: #ffb5a3;
+}

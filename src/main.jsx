@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import SearchResults from './SearchResults'
 import Player from './Player'
+import { initialPosition, reliability } from './playback.mjs'
 import Presets from './Presets'
 import './style.css'
 import { version } from '../package.json'
@@ -58,6 +59,14 @@ function useSaved(key, initial) {
     }
   }
   return [v, update]
+}
+function SourceScore({ site }) {
+  const { wins, total } = reliability(site)
+  return total ? (
+    <small title="该域名最近 20 次线路尝试中成功出画的次数">
+      出画 {wins}/{total}
+    </small>
+  ) : null
 }
 function Empty({ icon: Icon = Film, title, children }) {
   return (
@@ -302,6 +311,7 @@ function App() {
     [modal, setModal] = useState(null)
   const [address, setAddress] = useState(config.url || '')
   const [cross, setCross] = useState(false)
+  const [autoCross, setAutoCross] = useSaved('auto-cross-site', true)
   const [view, setView] = useState({}),
     [data, setData] = useState({}),
     [cats, setCategories] = useState([]),
@@ -415,20 +425,11 @@ function App() {
       let item = video
       if (!video.lines.length) {
         const result = await tv.browse(station, 'detail', { id: video.id })
-        item = result.items.find((x) => x.id === video.id) || result.items[0]
+        item = result.items.find((x) => x.id === video.id)
       }
       if (seq !== generation.current) return
       if (!item?.lines.length) throw Error('没有可播放线路')
-      const resume = item.lines[old?.line]?.episodes[old?.ep]
-        ? { line: old.line, ep: old.ep, time: old.time }
-        : {
-            line: Math.max(
-              0,
-              item.lines.findIndex(
-                (route) => /m3u8/i.test(route.name) || /\.m3u8\b/i.test(route.episodes[0]?.id),
-              ),
-            ),
-          }
+      const resume = initialPosition(item, old)
       setPlaying({ site: station, video: item, ...resume })
     } catch (e) {
       if (seq === generation.current) setError(message(e))
@@ -802,6 +803,14 @@ function App() {
                   移除
                 </button>
               </section>
+              <label className="autoSwitch">
+                <input
+                  type="checkbox"
+                  checked={autoCross}
+                  onChange={(e) => setAutoCross(e.target.checked)}
+                />
+                自动换源 · 本站失败后向其他已启用的搜索站点发送片名
+              </label>
               {[config.sites, config.lives].map(
                 (arr, t) =>
                   arr.length > 0 && (
@@ -811,6 +820,7 @@ function App() {
                         {arr.map((s, i) => (
                           <button key={i} onClick={() => (t ? selectLive(i) : select(i))}>
                             {s.name}
+                            {!t && !s.adapter && <SourceScore site={s} />}
                             <small>
                               {t
                                 ? '直播'
@@ -850,6 +860,10 @@ function App() {
       {playing && (
         <Player
           entry={playing}
+          sites={config.sites}
+          change={setPlaying}
+          autoCross={autoCross}
+          setAutoCross={setAutoCross}
           close={() => setPlaying(null)}
           toggle={toggle}
           liked={liked}
