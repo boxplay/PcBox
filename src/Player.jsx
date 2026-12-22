@@ -162,26 +162,43 @@ export default function Player({
     }
   }, [entry])
   useEffect(() => {
+    const el = ref.current
+    el.focus({ preventScroll: true })
     const onKey = (e) => {
-      if (document.fullscreenElement) return
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.target.isContentEditable || e.target.closest('input, textarea, select, .modal')) return
       if (e.key === 'Escape') {
-        close()
+        if (!document.fullscreenElement && !e.repeat) close()
         return
       }
-      if (e.target.tagName === 'VIDEO') return
-      if (e.target.tagName === 'BUTTON' && e.key === ' ') return
-      const el = ref.current
-      if (e.key === ' ') {
-        e.preventDefault()
+      const space = e.key === ' '
+      if (!space && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+
+      // Consume the key before Chromium's media controls or a focused button handle it again.
+      e.preventDefault()
+      e.stopPropagation()
+      if (space) {
+        if (e.repeat || !el.currentSrc) return
         if (el.paused) el.play().catch(() => {})
         else el.pause()
+        return
       }
-      if (!live && ['ArrowLeft', 'ArrowRight'].includes(e.key))
-        el.currentTime += e.key === 'ArrowRight' ? 10 : -10
+
+      if (!el.readyState) return
+      let start = 0,
+        end = el.duration
+      if (live || !Number.isFinite(end)) {
+        const ranges = el.seekable
+        if (!ranges.length) return
+        start = ranges.start(ranges.length - 1)
+        end = ranges.end(ranges.length - 1)
+      }
+      const offset = e.key === 'ArrowRight' ? 10 : -10
+      el.currentTime = Math.max(start, Math.min(end, el.currentTime + offset))
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [live])
   return (
     <section className="player">
       <header>
@@ -203,6 +220,7 @@ export default function Player({
         <div className="screen">
           <video
             ref={ref}
+            aria-keyshortcuts="ArrowLeft ArrowRight Space"
             controls
             controlsList="nofullscreen"
             playsInline

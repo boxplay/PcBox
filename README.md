@@ -24,6 +24,10 @@
 
 ![多码率样片的播放菜单](docs/quality.png)
 
+## 播放快捷键
+
+窗口和全屏播放时，按 **空格** 暂停或继续，按 **←** 后退 10 秒，按 **→** 前进 10 秒。长按方向键连续跳转。直播可跳转的范围取决于频道提供的回看窗口。选集或切换线路后，空格仍控制播放，按 Enter 可操作当前聚焦的按钮。
+
 ## 播放失败时的处理
 
 - 播放器优先选择带有真实媒体扩展名的地址。同名线路用序号区分。HLS 由播放器在加载时校验清单，无扩展名的地址先检查响应开头。网页不能直接播放。
@@ -55,7 +59,7 @@ Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.c
 
 参考 [TVBoxOS 配置说明](https://github.com/q215613905/TVBoxOS) 与 [SourceViewModel 请求实现](https://github.com/q215613905/TVBoxOS/blob/main/app/src/main/java/com/github/tvbox/osc/viewmodel/SourceViewModel.java)。
 
-| 类型 | 0.3.2 支持范围 |
+| 类型 | 0.3.3 支持范围 |
 | --- | --- |
 | 配置 | JSON / JSON5，sites、lives、urls，远程相对路径，UTF-8 和常见 GB18030 文件 |
 | type 0 | CMS XML RSS，分类、检索、详情、dl/dd 播放线路 |
@@ -72,14 +76,14 @@ Windows 解压版双击 `一键导入.cmd`，Mac 源码版双击 `一键导入.c
 ## 维护者发布流程
 
 1. 日常打包请进入 [Windows Build](https://github.com/boxplay/PcBox/actions/workflows/windows.yml)。推送到 master、提交 PR 或点击 Run workflow 时，Windows 会构建免安装版和安装程序，测试播放与安装卸载。构建产物在任务的 Artifacts 下。
-2. 正式发布请进入 [Windows Release](https://github.com/boxplay/PcBox/actions/workflows/release.yml)，点击 Run workflow，选 master，填写未使用的正式版本号（例如 `0.3.2`），再点击 Run workflow。留空会读取 package.json 的版本，已经发布的版本不能复用。
-3. 也可以在准备发布的提交上打标签并推送，例如 `git tag v0.3.2` 和 `git push origin v0.3.2`。使用三段数字，标签和网页两种方式任选一种。版本号仅应用于构建工作区，不会自动提交到源码分支。
+2. 正式发布请进入 [Windows Release](https://github.com/boxplay/PcBox/actions/workflows/release.yml)，点击 Run workflow，选 master，填写未使用的正式版本号（例如 `0.3.3`），再点击 Run workflow。留空会读取 package.json 的版本，已经发布的版本不能复用。
+3. 也可以在准备发布的提交上打标签并推送，例如 `git tag v0.3.3` 和 `git push origin v0.3.3`。使用三段数字，标签和网页两种方式任选一种。版本号仅应用于构建工作区，不会自动提交到源码分支。
 4. 发布任务复用 Windows Build。只有测试通过、校验值匹配并确认同名标签没有指向其他提交时，才会发布正式版。GitHub 自动附带的 Source code 压缩包仅用于查看源码。
 
 ## 本地打包
 
-- Windows x64 解压 `release/TVBox-0.3.2-win-x64.zip`，双击 `TVBox.exe`。
-- Apple Silicon Mac 可以直接打开 `release/TVBox-0.3.2-mac-arm64/TVBox Desktop.app`。应用使用本地临时签名，未经 Apple 公证。首次启动新版前请先退出旧程序。
+- Windows x64 解压 `release/TVBox-0.3.3-win-x64.zip`，双击 `TVBox.exe`。
+- Apple Silicon Mac 可以直接打开 `release/TVBox-0.3.3-mac-arm64/TVBox Desktop.app`。应用使用本地临时签名，未经 Apple 公证。首次启动新版前请先退出旧程序。
 - 两个平台共用桌面端源代码。开发时依次执行 `npm run dist:win` 和 `bash scripts/mac-local.sh`，后者使用安装在本机的 Electron 以及前一步生成的第三方许可文件。
 
 ## 验证记录

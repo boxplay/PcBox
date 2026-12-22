@@ -1,7 +1,7 @@
 {
   "name": "tvbox-windows",
   "productName": "TVBox Desktop",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "main": "desktop/main.cjs",
